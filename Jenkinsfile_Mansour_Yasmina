@@ -3,6 +3,7 @@ pipeline {
 
     environment {
         VIRTUAL_ENV = 'venv'
+        PYTHON      = 'C:\\Users\\manso\\AppData\\Local\\Programs\\Python\\Python312\\python.exe'
         DEPLOY_DIR  = 'C:\\deploy\\jenkins_project'
     }
 
@@ -10,7 +11,7 @@ pipeline {
         stage('Setup') {
             steps {
                 bat '''
-                    if not exist %VIRTUAL_ENV% python -m venv %VIRTUAL_ENV%
+                    if not exist %VIRTUAL_ENV% "%PYTHON%" -m venv %VIRTUAL_ENV%
                     %VIRTUAL_ENV%\\Scripts\\python -m pip install --upgrade pip
                     %VIRTUAL_ENV%\\Scripts\\pip install -r requirements.txt
                 '''
