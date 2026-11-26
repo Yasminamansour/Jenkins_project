@@ -1,0 +1,67 @@
+pipeline {
+    agent any
+
+    environment {
+        VIRTUAL_ENV = 'venv'
+        DEPLOY_DIR  = 'C:\\deploy\\jenkins_project'
+    }
+
+    stages {
+        stage('Setup') {
+            steps {
+                bat '''
+                    if not exist %VIRTUAL_ENV% python -m venv %VIRTUAL_ENV%
+                    %VIRTUAL_ENV%\\Scripts\\python -m pip install --upgrade pip
+                    %VIRTUAL_ENV%\\Scripts\\pip install -r requirements.txt
+                '''
+            }
+        }
+
+        stage('Lint') {
+            steps {
+                bat '%VIRTUAL_ENV%\\Scripts\\flake8 app.py'
+            }
+        }
+
+        stage('Test') {
+            steps {
+                bat '%VIRTUAL_ENV%\\Scripts\\python -m pytest'
+            }
+        }
+
+        stage('Coverage') {
+            steps {
+                bat '''
+                    %VIRTUAL_ENV%\\Scripts\\coverage run -m pytest
+                    %VIRTUAL_ENV%\\Scripts\\coverage report -m
+                    %VIRTUAL_ENV%\\Scripts\\coverage xml
+                '''
+            }
+        }
+
+        stage('Security Scan') {
+            steps {
+                bat '%VIRTUAL_ENV%\\Scripts\\bandit -r app.py'
+            }
+        }
+
+        stage('Deploy') {
+            steps {
+                bat '''
+                    if not exist "%DEPLOY_DIR%" mkdir "%DEPLOY_DIR%"
+                    copy /Y app.py "%DEPLOY_DIR%\\app.py"
+                    "%VIRTUAL_ENV%\\Scripts\\python" "%DEPLOY_DIR%\\app.py"
+                '''
+            }
+        }
+    }
+
+    post {
+        always {
+            echo 'Pipeline finished'
+        }
+        success {
+            echo 'All stages passed'
+        }
+    }
+}
